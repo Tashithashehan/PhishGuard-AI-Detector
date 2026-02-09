@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard | AI Email Detector</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .gradient-bg { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen font-sans">
+
+    <nav class="gradient-bg p-4 text-white shadow-lg">
+        <div class="container mx-auto flex items-center justify-between">
+            <h1 class="text-2xl font-bold flex items-center gap-2">
+                <i class="fas fa-shield-alt"></i> PhishGuard AI
+            </h1>
+            <span class="text-sm opacity-80">ML-Powered Security</span>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-12 max-w-3xl">
+        <div class="glass-card rounded-2xl shadow-2xl p-8 border border-gray-200">
+            <div class="mb-6">
+                <h2 class="text-2xl font-semibold text-gray-800">Analyze Email</h2>
+                <p class="text-gray-600">Paste the content of the suspicious email below to check for phishing threats.</p>
+            </div>
+
+            <div class="space-y-4">
+                <textarea 
+                    id="emailInput" 
+                    rows="8" 
+                    class="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all outline-none text-gray-700"
+                    placeholder="Paste email content here... (e.g., Dear user, your account has been locked...)"></textarea>
+                
+                <button 
+                    onclick="analyzeEmail()" 
+                    id="analyzeBtn"
+                    class="w-full gradient-bg text-white font-bold py-4 rounded-xl hover:opacity-90 transform active:scale-95 transition-all flex items-center justify-center gap-2 text-lg">
+                    <i class="fas fa-search"></i> Scan for Threats
+                </button>
+            </div>
+
+            <div id="loader" class="hidden mt-8 text-center">
+                <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent"></div>
+                <p class="mt-2 text-blue-600 font-medium">AI is analyzing patterns...</p>
+            </div>
+
+            <div id="resultContainer" class="hidden mt-8 p-6 rounded-xl border-2 flex items-start gap-4">
+                <div id="resultIcon" class="text-4xl"></div>
+                <div>
+                    <h3 id="resultStatus" class="text-xl font-bold uppercase tracking-wider"></h3>
+                    <p id="resultDesc" class="text-gray-700 mt-1"></p>
+                </div>
+            </div>
+        </div>
+
+        <footer class="mt-8 text-center text-gray-500 text-sm">
+            &copy; 2023 PhishGuard ML Systems. All rights reserved.
+        </footer>
+    </div>
+
+    <script>
+        async function analyzeEmail() {
+            const emailText = document.getElementById('emailInput').value;
+            const btn = document.getElementById('analyzeBtn');
+            const loader = document.getElementById('loader');
+            const resultContainer = document.getElementById('resultContainer');
+            const resultStatus = document.getElementById('resultStatus');
+            const resultDesc = document.getElementById('resultDesc');
+            const resultIcon = document.getElementById('resultIcon');
+
+            if (!emailText.trim()) {
+                alert("Please paste some text first.");
+                return;
+            }
+
+            // UI State: Loading
+            btn.disabled = true;
+            loader.classList.remove('hidden');
+            resultContainer.classList.add('hidden');
+
+            try {
+                const response = await fetch('http://127.0.0.1:5000/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email_text: emailText })
+                });
+
+                const data = await response.json();
+
+                // UI State: Result
+                loader.classList.add('hidden');
+                btn.disabled = false;
+                resultContainer.classList.remove('hidden');
+
+                if (data.prediction === "PHISHING") {
+                    resultContainer.className = "mt-8 p-6 rounded-xl border-2 flex items-start gap-4 bg-red-50 border-red-200 text-red-800";
+                    resultStatus.innerText = "Threat Detected";
+                    resultDesc.innerText = "This email matches patterns common in phishing attacks. Do not click any links or provide personal data.";
+                    resultIcon.innerHTML = '<i class="fas fa-exclamation-triangle"></i>';
+                } else {
+                    resultContainer.className = "mt-8 p-6 rounded-xl border-2 flex items-start gap-4 bg-green-50 border-green-200 text-green-800";
+                    resultStatus.innerText = "Email Looks Safe";
+                    resultDesc.innerText = "Our AI did not find significant phishing indicators. However, always remain cautious with unknown senders.";
+                    resultIcon.innerHTML = '<i class="fas fa-check-circle"></i>';
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert("Could not connect to the Backend. Make sure your Flask server is running on port 5000.");
+                loader.classList.add('hidden');
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
